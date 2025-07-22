@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Dashboard</title>
+</head>
+<body>
+<h2>Welcome, {{ user.username }}!</h2>
+
+<hr>
+
+<!-- Active reservation display -->
+{% if active_reservation %}
+    <h3>Your Active Parking</h3>
+    <ul>
+        <li><strong>Lot:</strong> {{ active_reservation.spot.lot.prime_location_name }}</li>
+        <li><strong>Spot ID:</strong> {{ active_reservation.spot.id }}</li>
+        <li><strong>Start:</strong> {{ active_reservation.parking_timestamp }}</li>
+        <li>
+          <form method="post" action="{{ url_for('user.release_spot', reservation_id=active_reservation.id) }}">
+              <button type="submit">Release/Vacate Spot</button>
+          </form>
+        </li>
+    </ul> 
+{% else %}
+    <p><strong>No active parking.</strong></p>
+    <a href="{{ url_for('user.view_lots') }}">Reserve a New Parking Spot</a>
+{% endif %}
+
+<hr>
+
+<!-- Reservation history table -->
+<h3>Your Reservation History</h3>
+<table border="1" cellpadding="5" cellspacing="0">
+    <tr>
+        <th>Lot</th>
+        <th>Spot</th>
+        <th>Start Time</th>
+        <th>End Time</th>
+        <th>Cost</th>
+    </tr>
+    {% for res in reservations %}
+    <tr>
+        <td>{{ res.spot.lot.prime_location_name }}</td>
+        <td>{{ res.spot.id }}</td>
+        <td>{{ res.parking_timestamp }}</td>
+        <td>{{ res.leaving_timestamp if res.leaving_timestamp else 'Active' }}</td>
+        <td>
+          {% if res.parking_cost %}
+              ₹{{ res.parking_cost }}
+          {% else %}
+              In progress
+          {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+<hr>
+
+<!-- User parking usage summary -->
+<h3>Account Statistics</h3>
+<ul>
+    <li><strong>Total visits:</strong> {{ total_visits }}</li>
+    <li><strong>Total spent:</strong> ₹{{ total_spent }}</li>
+</ul>
+
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<h3>Parking Usage in Last 30 Days (Hours Parked)</h3>
+<canvas id="usageChart" width="600" height="300"></canvas>
+<script>
+    const ctx = document.getElementById('usageChart').getContext('2d');
+    const usageChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ usage_dates|tojson }},
+            datasets: [{
+                label: 'Hours Parked',
+                data: {{ usage_hours|tojson }},
+                fill: false,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            scales: {
+                x: { 
+                    title: { display: true, text: 'Date' }
+                },
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: 'Hours' }
+                }
+            }
+        }
+    });
+</script>
+
+<hr>
+
+<a href="{{ url_for('user.logout') }}">Logout</a>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Byte-compiled Python files
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE specific files (example for VS Code)
+.vscode/
+
+# Operating System files
+.DS_Store # macOS
+Thumbs.db # Windows
+
+# Jupyter Notebook files
+.ipynb_checkpoints/
+
+# Pip-related files
+*.egg-info/
+.Python
+build/
+dist/
+
+# Sensitive information (if applicable, add your specific file names here)
+# .env
+# config.ini

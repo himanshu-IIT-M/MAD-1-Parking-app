@@ -1,0 +1,24 @@
+<h2>Available Parking Lots</h2>
+<table>
+    <tr>
+        <th>Location</th><th>Address</th><th>Price</th><th>Available Spots</th><th>Action</th>
+    </tr>
+    {% for item in lots %}
+    <tr>
+        <td>{{ item.lot.prime_location_name }}</td>
+        <td>{{ item.lot.address }} (Pin: {{ item.lot.pin_code }})</td>
+        <td>₹{{ item.lot.price }}</td>
+        <td>{{ item.available }} / {{ item.total }}</td>
+        <td>
+            {% if item.available > 0 %}
+            <form method="post" action="{{ url_for('user.reserve_spot', lot_id=item.lot.id) }}">
+                <button type="submit">Reserve Spot</button>
+            </form>
+            {% else %}
+            Full
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+<a href="{{ url_for('user.dashboard') }}">Back to Dashboard</a>

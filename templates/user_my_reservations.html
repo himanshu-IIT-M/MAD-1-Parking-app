@@ -1,0 +1,29 @@
+<h2>My Parking Reservations</h2>
+<table>
+    <tr>
+        <th>Lot</th><th>Spot</th><th>Start Time</th><th>End Time</th><th>Cost</th><th>Action</th>
+    </tr>
+    {% for res in reservations %}
+    <tr>
+        <td>{{ res.spot.lot.prime_location_name }}</td>
+        <td>{{ res.spot.id }}</td>
+        <td>{{ res.parking_timestamp }}</td>
+        <td>{{ res.leaving_timestamp if res.leaving_timestamp else "Active" }}</td>
+        <td>
+            {% if res.parking_cost %}
+                ₹{{ res.parking_cost }}
+            {% else %}
+                In progress
+            {% endif %}
+        </td>
+        <td>
+            {% if not res.leaving_timestamp %}
+            <form method="post" action="{{ url_for('user.release_spot', reservation_id=res.id) }}">
+                <button type="submit">Release Spot</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+<a href="{{ url_for('user.dashboard') }}">Back to Dashboard</a>

@@ -1,0 +1,38 @@
+<h2>Parking Spots for Lot: {{ lot.prime_location_name }}</h2>
+<table border="1">
+    <tr>
+        <th>Spot ID</th>
+        <th>Status</th>
+        <th>User (if occupied)</th>
+        <th>Booking In Time</th>
+        <th>Release Time</th>
+    </tr>
+    {% for item in spot_details %}
+    <tr>
+        <td>{{ item.spot.id }}</td>
+        <td>{{ 'Occupied' if item.spot.status == 'O' else 'Available' }}</td>
+        <td>
+            {% if item.reservation and item.user %}
+                {{ item.user.username }} (user id {{ item.user.id }})
+            {% else %}
+                -
+            {% endif %}
+        </td>
+        <td>
+            {% if item.reservation %}
+                {{ item.reservation.parking_timestamp }}
+            {% else %}
+                -
+            {% endif %}
+        </td>
+        <td>
+            {% if item.reservation and item.reservation.leaving_timestamp %}
+                {{ item.reservation.leaving_timestamp }}
+            {% else %}
+                -
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+<a href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a>
