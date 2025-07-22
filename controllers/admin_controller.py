@@ -14,7 +14,7 @@ def admin_required(f):
     @wraps(f)
     def wrapped(*args, **kwargs):
         if not current_user.is_authenticated or not current_user.is_admin():
-            flash("Admin access required.")
+            flash("Admin access required.",'danger')
             return redirect(url_for('user.login'))
         return f(*args, **kwargs)
     return wrapped
@@ -75,26 +75,45 @@ def create_lot():
             spot = ParkingSpot(lot_id=lot.id, status='A')
             db.session.add(spot)
         db.session.commit()
-        flash('Parking Lot created successfully!')
+        flash('Parking Lot created successfully!','success')
         return redirect(url_for('admin.dashboard'))
     return render_template('admin_create_lot.html')
 
-@admin_bp.route('/lots/<int:lot_id>/spots')
+@admin_bp.route('/lots/<int:lot_id>/spots', methods=['GET'])
 @login_required
 @admin_required
 def lot_spots(lot_id):
     lot = ParkingLot.query.get_or_404(lot_id)
-    spots = ParkingSpot.query.filter_by(lot_id=lot_id).all()
+    q = request.args.get('q', '').strip()
+    spots_query = ParkingSpot.query.filter_by(lot_id=lot_id)
+    if q:
+        if q.lower() in ['a', 'available']:
+            spots_query = spots_query.filter_by(status='A')
+        elif q.lower() in ['o', 'occupied']:
+            spots_query = spots_query.filter_by(status='O')
+        else:
+            spots_query = spots_query.filter(ParkingSpot.id == int(q))  # Ensure correct int comparison
+    spots = spots_query.all()
+
+    # Build spot_details:
+    from models.reservation import Reservation
+    from models.user import User
+
     spot_details = []
     for spot in spots:
         current_res = Reservation.query.filter_by(spot_id=spot.id, leaving_timestamp=None).first()
-        user = User.query.get(current_res.user_id) if current_res else None
+        user = None
+        if current_res:
+            user = User.query.get(current_res.user_id)
+        # If using vehicle_number or similar in Reservation, you can include it here as well
         spot_details.append({
             'spot': spot,
             'reservation': current_res,
             'user': user
         })
-    return render_template('admin_lot_spots.html', lot=lot, spot_details=spot_details)
+
+    return render_template('admin_lot_spots.html', lot=lot, spot_details=spot_details, query=q)
+
 
 
 @admin_bp.route('/lots/delete/<int:lot_id>', methods=['POST'])
@@ -105,13 +124,13 @@ def delete_lot(lot_id):
     # Delete only if all spots are available
     occupied_spots = ParkingSpot.query.filter_by(lot_id=lot_id, status='O').count()
     if occupied_spots > 0:
-        flash('Cannot delete lot with occupied spots.')
+        flash('Cannot delete lot with occupied spots.','danger')
         return redirect(url_for('admin.dashboard'))
     # Delete spots then lot
     ParkingSpot.query.filter_by(lot_id=lot_id).delete()
     db.session.delete(lot)
     db.session.commit()
-    flash('Parking Lot deleted.')
+    flash('Parking Lot deleted.','success')
     return redirect(url_for('admin.dashboard'))
 
 @admin_bp.route('/users', methods=['GET'])
@@ -121,11 +140,13 @@ def view_users():
     q = request.args.get('q', '').strip()
     if q:
         users = User.query.filter(
-            (User.username.ilike(f'%{q}%'))
-            # (User.address.ilike(f'%{q}%')) |
-            # (User.pin_code.ilike(f'%{q}%'))
+            (User.name.ilike(f'%{q}%')) |
+            (User.email.ilike(f'%{q}%')) |
+            (User.address.ilike(f'%{q}%')) |
+            (User.pin_code.ilike(f'%{q}%'))
         ).filter_by(role='user').all()
     else:
         users = User.query.filter_by(role='user').all()
     return render_template('admin_users.html', users=users, query=q)
+
 

@@ -1,10 +1,103 @@
-<h2>Create Parking Lot</h2>
-<form method="post">
-    <input type="text" name="prime_location_name" placeholder="Prime Location Name" required><br>
-    <input type="number" step="0.01" name="price" placeholder="Price per unit time" required><br>
-    <input type="text" name="address" placeholder="Address" required><br>
-    <input type="text" name="pin_code" placeholder="Pin Code" required><br>
-    <input type="number" name="max_number_of_spots" placeholder="Number of Spots" required><br>
-    <button type="submit">Create</button>
-</form>
-<a href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Parking Lot | Admin | Vehicle Parking App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f2f6fa; }
+        .card { border: 0; border-radius: 1rem; margin-top:30px;}
+        .logo { width:52px; margin-right:13px;}
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="{{ url_for('admin.dashboard') }}">
+            <img src="{{ url_for('static', filename='images/parking_logo.png') }}" class="logo" alt="Logo">
+            <span class="fw-bold fs-5 ms-2">Parking App Admin</span>
+        </a>
+        <div>
+            <a href="{{ url_for('user.logout') }}" class="btn btn-outline-secondary btn-sm">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mb-5">
+    <div class="col-lg-6 mx-auto">
+        <div class="card shadow p-4">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold mb-1">Add New Parking Lot</h3>
+                <div class="text-muted small">Enter the details for a new lot. Spots will be generated automatically.</div>
+            </div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }} mb-3 py-2 text-center" role="alert">
+                      {{ message }}
+                  </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="post" novalidate>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-6">
+                        <label for="prime_location_name" class="form-label">Location Name</label>
+                        <input type="text" class="form-control" id="prime_location_name" name="prime_location_name" required placeholder="e.g. MG Road" value="{{ request.form.prime_location_name|default('') }}">
+                        <div class="invalid-feedback">Please enter the location name.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="price" class="form-label">Price per Unit Time</label>
+                        <input type="number" min="1" class="form-control" id="price" name="price" required placeholder="e.g. 50" value="{{ request.form.price|default('') }}">
+                        <div class="invalid-feedback">Please enter the price per time unit.</div>
+                    </div>
+                </div>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-7">
+                        <label for="address" class="form-label">Full Address</label>
+                        <input type="text" class="form-control" id="address" name="address" required placeholder="123 Central Ave" value="{{ request.form.address|default('') }}">
+                        <div class="invalid-feedback">Please enter the address.</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="pin_code" class="form-label">Pin Code</label>
+                        <input type="text" class="form-control" id="pin_code" name="pin_code" required placeholder="e.g. 560001" maxlength="10" value="{{ request.form.pin_code|default('') }}">
+                        <div class="invalid-feedback">Please enter the pin code.</div>
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="max_number_of_spots" class="form-label">Number of Spots</label>
+                        <input type="number" min="1" class="form-control" id="max_number_of_spots" name="max_number_of_spots" required placeholder="e.g. 20" value="{{ request.form.max_number_of_spots|default('') }}">
+                        <div class="invalid-feedback">Please enter the number of spots.</div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Create Lot</button>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-link text-decoration-none">&larr; Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Bootstrap client-side validation
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('form')
+        Array.from(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+                form.classList.add('was-validated')
+            }, false)
+        })
+    })()
+</script>
+</body>
+</html>

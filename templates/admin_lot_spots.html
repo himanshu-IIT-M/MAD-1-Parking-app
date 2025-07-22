@@ -1,38 +1,124 @@
-<h2>Parking Spots for Lot: {{ lot.prime_location_name }}</h2>
-<table border="1">
-    <tr>
-        <th>Spot ID</th>
-        <th>Status</th>
-        <th>User (if occupied)</th>
-        <th>Booking In Time</th>
-        <th>Release Time</th>
-    </tr>
-    {% for item in spot_details %}
-    <tr>
-        <td>{{ item.spot.id }}</td>
-        <td>{{ 'Occupied' if item.spot.status == 'O' else 'Available' }}</td>
-        <td>
-            {% if item.reservation and item.user %}
-                {{ item.user.username }} (user id {{ item.user.id }})
-            {% else %}
-                -
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lot Spots | Admin | Vehicle Parking App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f2f6fa; }
+        .card { border: 0; border-radius: 1rem; margin-top:30px;}
+        .logo { width:52px; margin-right:13px;}
+        .table-responsive { max-height: 500px; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="{{ url_for('admin.dashboard') }}">
+            <img src="{{ url_for('static', filename='images/parking_logo.png') }}" class="logo" alt="Logo">
+            <span class="fw-bold fs-5 ms-2">Parking App Admin</span>
+        </a>
+        <div>
+            <a href="{{ url_for('user.logout') }}" class="btn btn-outline-secondary btn-sm">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5 mb-5">
+    <div class="col-lg-10 mx-auto">
+        <div class="card shadow p-4">
+            <div class="d-flex align-items-center mb-3">
+                <h2 class="fw-semibold flex-grow-1 mb-0">Spots for Lot: <span class="text-info">{{ lot.prime_location_name }}</span></h2>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-link text-decoration-none">&larr; Dashboard</a>
+            </div>
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }} mb-3 py-2 text-center" role="alert">
+                      {{ message }}
+                  </div>
+                {% endfor %}
             {% endif %}
-        </td>
-        <td>
-            {% if item.reservation %}
-                {{ item.reservation.parking_timestamp }}
-            {% else %}
-                -
-            {% endif %}
-        </td>
-        <td>
-            {% if item.reservation and item.reservation.leaving_timestamp %}
-                {{ item.reservation.leaving_timestamp }}
-            {% else %}
-                -
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-</table>
-<a href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a>
+            {% endwith %}
+
+            <!-- Search Form -->
+            <form method="get" class="mb-3">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control" placeholder="Search by Spot ID, status (A/O)..." value="{{ query or '' }}">
+                    <button class="btn btn-outline-primary" type="submit">Search</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table align-middle table-bordered small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Spot ID</th>
+                            <th>Status</th>
+                            <th>User (if occupied)</th>
+                            <th>Vehicle</th>
+                            <th>Booking In Time</th>
+                            <th>Release Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in spot_details %}
+                        <tr>
+                            <td>{{ item.spot.id }}</td>
+                            <td>
+                                {% if item.spot.status == 'O' %}
+                                    <span class="badge bg-danger">Occupied</span>
+                                {% else %}
+                                    <span class="badge bg-success">Available</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.reservation and item.user %}
+                                    {{ item.user.name or item.user.email }}
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.reservation and item.reservation.vehicle_number %}
+                                    {{ item.reservation.vehicle_number }}
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.reservation %}
+                                    {{ item.reservation.parking_timestamp }}
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.reservation and item.reservation.leaving_timestamp %}
+                                    {{ item.reservation.leaving_timestamp }}
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">No spots found for this lot.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3 text-center">
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-primary btn-sm">Back to Admin Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -15,41 +15,49 @@ user_bp = Blueprint('user', __name__, url_prefix='/user')
 @user_bp.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form['username']
+        email = request.form['email']
         password = request.form['password']
+        name = request.form.get('name', '').strip()
+        address = request.form.get('address', '').strip()
+        pin_code = request.form.get('pin_code', '').strip()
+        phone = request.form.get('phone', '').strip()
 
-        # Check if username already exists
-        if User.query.filter_by(username=username).first():
-            flash('Username already exists.')
+        if not all([email, password, name, address, pin_code, phone]):
+            flash('All fields are required.','danger')
             return redirect(url_for('user.register'))
 
-        user = User(username=username, role='user')
+        if User.query.filter_by(email=email).first():
+            flash('Email already registered.','danger')
+            return redirect(url_for('user.register'))
+
+        user = User(email=email, role='user', name=name, address=address, pin_code=pin_code, phone=phone)
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        flash('Registration successful! Please log in.')
+        flash('Registration successful! Please log in.','success')
         return redirect(url_for('user.login'))
 
     return render_template('register.html')
+
 
 # Login
 @user_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form['username']
+        email = request.form['email']
         password = request.form['password']
-        user = User.query.filter_by(username=username).first()
+        user = User.query.filter_by(email=email).first()
         if user and user.check_password(password):
             login_user(user)
-            # Redirect based on role
             if user.role == "admin":
                 return redirect(url_for('admin.dashboard'))
             else:
                 return redirect(url_for('user.dashboard'))
         else:
-            flash('Invalid username or password.')
+            flash('Invalid email or password.','danger')
             return redirect(url_for('user.login'))
     return render_template('login.html')
+
 
 
 # Logout
@@ -57,7 +65,7 @@ def login():
 @login_required
 def logout():
     logout_user()
-    flash('You have been logged out.')
+    flash('You have been logged out.','success')
     return redirect(url_for('user.login'))
 
 # User Dashboard (protected)
@@ -104,17 +112,25 @@ def dashboard():
         usage_hours=usage_hours
     )
 # lots
-@user_bp.route('/lots')
+@user_bp.route('/lots', methods=['GET'])
 @login_required
 def view_lots():
-    lots = ParkingLot.query.all()
+    q = request.args.get('q', '').strip()
+    lots_query = ParkingLot.query
+    if q:
+        lots_query = lots_query.filter(
+            (ParkingLot.prime_location_name.ilike(f'%{q}%')) |
+            (ParkingLot.address.ilike(f'%{q}%')) |
+            (ParkingLot.pin_code.ilike(f'%{q}%'))
+        )
+    lots = lots_query.all()
     lot_statuses = []
     for lot in lots:
         total = lot.max_number_of_spots
         available = ParkingSpot.query.filter_by(lot_id=lot.id, status='A').count()
-        # Now 'available' is the correct, real-time count
         lot_statuses.append({'lot': lot, 'available': available, 'total': total})
-    return render_template('user_view_lots.html', lots=lot_statuses)
+    return render_template('user_view_lots.html', lots=lot_statuses, query=q)
+
 
 
 @user_bp.route('/reserve/<int:lot_id>', methods=['POST'])
@@ -123,7 +139,7 @@ def reserve_spot(lot_id):
     # Assign first available spot in this lot
     spot = ParkingSpot.query.filter_by(lot_id=lot_id, status='A').first()
     if not spot:
-        flash("No available spots in selected lot.")
+        flash("No available spots in selected lot.",'danger')
         return redirect(url_for('user.view_lots'))
     # Mark as occupied and create reservation
     spot.status = 'O'
@@ -134,21 +150,29 @@ def reserve_spot(lot_id):
     )
     db.session.add(reservation)
     db.session.commit()
-    flash(f"Spot {spot.id} reserved in lot {spot.lot.prime_location_name}")
+    flash(f"Spot {spot.id} reserved in lot {spot.lot.prime_location_name}",'success')
     return redirect(url_for('user.my_reservations'))
 
-@user_bp.route('/my_reservations')
+@user_bp.route('/my_reservations', methods=['GET'])
 @login_required
 def my_reservations():
-    reservations = Reservation.query.filter_by(user_id=current_user.id).order_by(Reservation.parking_timestamp.desc()).all()
-    return render_template('user_my_reservations.html', reservations=reservations)
+    q = request.args.get('q', '').strip()
+    query_obj = Reservation.query.filter_by(user_id=current_user.id)
+    if q:
+        query_obj = query_obj.join(ParkingSpot).join(ParkingLot).filter(
+            (ParkingLot.prime_location_name.ilike(f'%{q}%')) |
+            (Reservation.parking_timestamp.ilike(f'%{q}%'))
+        )
+    reservations = query_obj.order_by(Reservation.parking_timestamp.desc()).all()
+    return render_template('user_my_reservations.html', reservations=reservations, query=q)
+
 
 @user_bp.route('/release/<int:reservation_id>', methods=['POST'])
 @login_required
 def release_spot(reservation_id):
     reservation = Reservation.query.get_or_404(reservation_id)
     if reservation.leaving_timestamp is not None:
-        flash("This reservation is already completed.")
+        flash("This reservation is already completed.",'danger')
         return redirect(url_for('user.my_reservations'))
     reservation.leaving_timestamp = datetime.utcnow()
     # Calculate cost
@@ -158,5 +182,5 @@ def release_spot(reservation_id):
     # Free the spot
     reservation.spot.status = 'A'
     db.session.commit()
-    flash(f"Spot {reservation.spot.id} released. Total cost: ₹{reservation.parking_cost}")
+    flash(f"Spot {reservation.spot.id} released. Total cost: ₹{reservation.parking_cost}",'success')
     return redirect(url_for('user.my_reservations'))

@@ -23,20 +23,22 @@
                 <span class="text-muted small">Welcome back! Please login to your account</span>
             </div>
             <form method="post" novalidate>
-                <div class="mb-3">
-                    <label for="username" class="form-label">Username</label>
-                    <input 
-                        type="text" 
-                        class="form-control" 
-                        id="username" 
-                        name="username" 
-                        placeholder="Enter username" 
-                        required
-                        value="{{ request.form.username|default('') }}">
-                    <div class="invalid-feedback">
-                        Please enter your username.
-                    </div>
-                </div>
+               <!-- Inside your form -->
+<div class="mb-3">
+    <label for="email" class="form-label">Email</label>
+    <input 
+        type="email" 
+        class="form-control" 
+        id="email" 
+        name="email" 
+        placeholder="Enter email"
+        required
+        value="{{ request.form.email|default('') }}">
+    <div class="invalid-feedback">
+        Please enter your email.
+    </div>
+</div>
+
                 <div class="mb-3">
                     <label for="password" class="form-label">Password</label>
                     <input 
@@ -51,21 +53,28 @@
                     </div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100 mb-2">Login</button>
-                <div class="text-center">
+                <div class="text-center mb-1">
                     <small class="text-muted">Don't have an account?
                         <a href="{{ url_for('user.register') }}">Register</a>
                     </small>
                 </div>
-            </form>
-            {% with messages = get_flashed_messages() %}
-              {% if messages %}
-                <div class="alert alert-danger mt-3 mb-0 py-2 text-center" role="alert" style="font-size:0.96em;">
-                    {% for message in messages %}
-                       {{ message }}<br>
-                    {% endfor %}
+                <div class="text-center">
+                  <small class="text-muted">
+                        <a href="{{ url_for('home') }}">Back to Home</a>
+                    </small>
+                   
                 </div>
-              {% endif %}
-            {% endwith %}
+            </form>
+           {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} mt-3 mb-0 py-2 text-center" role="alert" style="font-size:0.96em;">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
         </div>
     </div>
     <!-- Bootstrap JS & custom validation script -->

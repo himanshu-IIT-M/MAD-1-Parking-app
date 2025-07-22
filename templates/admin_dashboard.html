@@ -1,25 +1,140 @@
-<h2>Admin Dashboard</h2>
-<a href="{{ url_for('admin.create_lot') }}">Create New Parking Lot</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | Vehicle Parking App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f2f6fa; }
+        .card { border: 0; border-radius: 1rem; }
+        .logo { width: 58px; margin-right: 13px;}
+        .table-responsive { max-height: 340px; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="#">
+            <img src="{{ url_for('static', filename='images/parking_logo.png') }}" class="logo" alt="Logo">
+            <span class="fw-bold fs-5 ms-2">Parking App</span>
+        </a>
+        <div>
+            <a href="{{ url_for('user.logout') }}" class="btn btn-outline-secondary btn-sm">Logout</a>
+        </div>
+    </div>
+</nav>
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}
-    <ul style="color: green;">
-      {% for message in messages %}
-        <li>{{ message }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-{% endwith %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="fw-bold mb-0">Admin Dashboard</h2>
+                <a href="{{ url_for('admin.create_lot') }}" class="btn btn-primary">Create New Parking Lot</a>
+            </div>
 
-<!-- ====== STATISTICS & CHART ====== -->
-<h3>Overall Statistics</h3>
-<ul>
-    <li><strong>Total spots:</strong> {{ total_spots }}</li>
-    <li><strong>Occupied spots:</strong> {{ occupied_spots }}</li>
-    <li><strong>Available spots:</strong> {{ available_spots }}</li>
-</ul>
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }} mb-3 py-2 text-center" role="alert">
+                      {{ message }}
+                  </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
 
-<canvas id="lotsChart" width="300" height="150"></canvas>
+            <!-- Overall Stats & Chart -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-4">
+                    <div class="card p-4 shadow-sm h-100">
+                        <h5 class="mb-3 text-primary">Overall Statistics</h5>
+                        <ul class="list-group list-group-flush mb-3">
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                Total spots <span class="fw-semibold">{{ total_spots }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                Occupied spots <span class="fw-semibold text-danger">{{ occupied_spots }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                Available spots <span class="fw-semibold text-success">{{ available_spots }}</span>
+                            </li>
+                        </ul>
+                        <h6 class="mt-4 mb-3 text-secondary">Lot Occupancy (Bar Chart)</h6>
+                        <canvas id="lotsChart" height="110"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="card p-4 shadow-sm h-100">
+                        <h5 class="mb-3">All Parking Lots</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle table-bordered small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Location</th>
+                                        <th>Address</th>
+                                        <th>Price/Unit</th>
+                                        <th>Occupied / Available</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for lot in lots %}
+                                    {% set occupied = lot.spots | selectattr("status", "equalto", "O") | list | length %}
+                                    {% set available = lot.spots | selectattr("status", "equalto", "A") | list | length %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ lot.prime_location_name }}</td>
+                                        <td>
+                                            {{ lot.address }}<br>
+                                            <span class="text-muted">Pin: {{ lot.pin_code }}</span>
+                                        </td>
+                                        <td>₹{{ lot.price }}</td>
+                                        <td>
+                                            <span class="text-danger">{{ occupied }}</span> /
+                                            <span class="text-success">{{ available }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('admin.lot_spots', lot_id=lot.id) }}" class="btn btn-outline-info btn-sm mb-1">View Spots</a>
+                                            <form action="{{ url_for('admin.delete_lot', lot_id=lot.id) }}" method="post" style="display:inline;">
+                                                <button type="submit" class="btn btn-danger btn-sm" {% if occupied > 0 %}disabled title="Cannot delete lot with occupied spots"{% endif %}>
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No parking lots created yet.</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Users -->
+            <div class="card p-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0">All Users</h5>
+                    <a href="{{ url_for('admin.view_users') }}" class="btn btn-outline-primary btn-sm">View users in detail</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for user in users %}
+                        <li class="list-group-item">{{ user.email }}{% if user.name %} — {{ user.name }}{% endif %}</li>
+                    {% else %}
+                        <li class="list-group-item text-muted">No users registered yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js for bar chart -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 var ctx = document.getElementById('lotsChart').getContext('2d');
@@ -33,45 +148,19 @@ var chart = new Chart(ctx, {
             backgroundColor: "rgba(54, 162, 235, 0.5)"
         }]
     },
-    options: {responsive: true}
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                stepSize: 1
+            }
+        }
+    }
 });
 </script>
-
-<!-- ====== PARKING LOTS LIST ====== -->
-<h3>All Parking Lots</h3>
-<ul>
-    {% for lot in lots %}
-        <li>
-            <strong>{{ lot.prime_location_name }}</strong>
-            ({{ lot.max_number_of_spots }} spots at ₹{{ lot.price }}/unit)
-            <br>
-            Address: {{ lot.address }} (Pin: {{ lot.pin_code }})
-            <br>
-            {% set occupied = lot.spots | selectattr("status", "equalto", "O") | list | length %}
-            {% set available = lot.spots | selectattr("status", "equalto", "A") | list | length %}
-            Spots: {{ occupied }} occupied / {{ available }} available
-            <br>
-            <a href="{{ url_for('admin.lot_spots', lot_id=lot.id) }}">View Spots</a>
-            <form action="{{ url_for('admin.delete_lot', lot_id=lot.id) }}" method="post" style="display:inline;">
-                <button type="submit" {% if occupied > 0 %}disabled title="Cannot delete lot with occupied spots"{% endif %}>
-                    Delete
-                </button>
-            </form>
-        </li>
-    {% else %}
-        <li>No parking lots created yet.</li>
-    {% endfor %}
-</ul>
-
-<!-- ====== USERS LIST ====== -->
-<h3>All Users</h3>
-<a href="{{ url_for('admin.view_users') }}">View users in detail</a>
-<ul>
-    {% for user in users %}
-        <li>{{ user.username }}</li>
-    {% else %}
-        <li>No users registered yet.</li>
-    {% endfor %}
-</ul>
-
-<a href="{{ url_for('user.logout') }}">Logout</a>
+</body>
+</html>
