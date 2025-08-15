@@ -1,0 +1,251 @@
+openapi: 3.0.0
+info:
+  title: Vehicle Parking Management System API
+  version: 1.0.0
+  description: |
+    API documentation for the Urban Vehicle Parking Management system. 
+    Endpoints are grouped by typical user (driver) and admin roles.
+servers:
+  - url: http://localhost:5000
+
+paths:
+  # Admin routes
+  /admin/dashboard:
+    get:
+      summary: Admin dashboard displaying lots, users, and stats.
+      tags: [admin]
+      responses:
+        '200':
+          description: Admin dashboard page
+
+  /admin/lots/create:
+    get:
+      summary: Render form to create a new parking lot.
+      tags: [admin]
+      responses:
+        '200':
+          description: Render create lot page
+    post:
+      summary: Create a new parking lot with spots.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                prime_location_name: { type: string }
+                price: { type: number }
+                address: { type: string }
+                pin_code: { type: string }
+                max_number_of_spots: { type: integer }
+      responses:
+        '302':
+          description: Redirect to dashboard after creating lot
+
+  /admin/lots/{lot_id}/spots:
+    get:
+      summary: View and filter spots of a specific lot.
+      tags: [admin]
+      parameters:
+        - in: path
+          name: lot_id
+          required: true
+          schema: { type: integer }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Filter by status or spot id
+      responses:
+        '200':
+          description: Spot list page
+
+  /admin/lots/delete/{lot_id}:
+    post:
+      summary: Delete a parking lot (only if all spots are available).
+      tags: [admin]
+      parameters:
+        - in: path
+          name: lot_id
+          required: true
+          schema: { type: integer }
+      responses:
+        '302':
+          description: Redirect to dashboard after deletion
+
+  /admin/users:
+    get:
+      summary: View/search users.
+      tags: [admin]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Search keyword
+      responses:
+        '200':
+          description: Users list page
+
+  # User routes
+  /user/register:
+    get:
+      summary: Show registration page.
+      tags: [user]
+      responses:
+        '200':
+          description: Registration form
+    post:
+      summary: Register a new user.
+      tags: [user]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                email: { type: string }
+                password: { type: string }
+                name: { type: string }
+                address: { type: string }
+                pin_code: { type: string }
+                phone: { type: string }
+      responses:
+        '302':
+          description: Redirect after registration
+
+  /user/login:
+    get:
+      summary: Show login page.
+      tags: [user]
+      responses:
+        '200':
+          description: Login form
+    post:
+      summary: User login.
+      tags: [user]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '302':
+          description: Redirect after successful login
+
+  /user/logout:
+    get:
+      summary: Logout the current user.
+      tags: [user]
+      responses:
+        '302':
+          description: Redirect after logout
+
+  /user/dashboard:
+    get:
+      summary: Show user dashboard with statistics and reservations.
+      tags: [user]
+      responses:
+        '200':
+          description: User dashboard
+
+  /user/lots:
+    get:
+      summary: List/search parking lots for users.
+      tags: [user]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Filter/search query
+      responses:
+        '200':
+          description: Parking lots page
+
+  /user/reserve/{lot_id}:
+    post:
+      summary: Reserve a spot in a selected lot.
+      tags: [user]
+      parameters:
+        - name: lot_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '302':
+          description: Redirect after reservation
+
+  /user/my_reservations:
+    get:
+      summary: View all reservations for user.
+      tags: [user]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+          description: Search keyword
+      responses:
+        '200':
+          description: List of reservations
+
+  /user/release/{reservation_id}:
+    post:
+      summary: Release/vacate a reserved spot and calculate cost.
+      tags: [user]
+      parameters:
+        - name: reservation_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '302':
+          description: Redirect after releasing spot
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        pin_code: { type: string }
+    ParkingLot:
+      type: object
+      properties:
+        id: { type: integer }
+        prime_location_name: { type: string }
+        price: { type: number }
+        address: { type: string }
+        pin_code: { type: string }
+        max_number_of_spots: { type: integer }
+    ParkingSpot:
+      type: object
+      properties:
+        id: { type: integer }
+        lot_id: { type: integer }
+        status: { type: string }
+    Reservation:
+      type: object
+      properties:
+        id: { type: integer }
+        spot_id: { type: integer }
+        user_id: { type: integer }
+        parking_timestamp: { type: string, format: date-time }
+        leaving_timestamp: { type: string, format: date-time }
+        parking_cost: { type: number }
+
+tags:
+  - name: admin
+    description: Admin dashboard and lot management
+  - name: user
+    description: User registration, lot searching, and reservations

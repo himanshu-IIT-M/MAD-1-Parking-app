@@ -2,15 +2,13 @@ from flask import Flask,render_template
 from models import db
 from flask_login import LoginManager
 
-# Flask app and config
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'your_secret_key_here'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///parking_app.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+DATABASE_NAME = "parking_app.db"
+app.config['SECRET_KEY'] = '_9a-r_S3-g9fK5c9d-'
+app.config['SQLALCHEMY_DATABASE_URI'] =  f'sqlite:///{DATABASE_NAME}'
 
 db.init_app(app)
 
-# Login manager
 login_manager = LoginManager()
 login_manager.login_view = 'user.login'
 login_manager.init_app(app)
@@ -32,16 +30,15 @@ from controllers.user_controller import user_bp
 app.register_blueprint(admin_bp)
 app.register_blueprint(user_bp)
 
-# --- Database and admin user initialization ---
 with app.app_context():
     db.create_all()
-    if not User.query.filter_by(email='admin@admin.com').first():
+    if not User.query.filter_by(email='admin@gmail.com').first():
         admin = User(
-            email='admin@admin.com',    # use a suitable admin email!
+            email='admin@gmail.com',
             role='admin',
             name='Admin'
         )
-        admin.set_password('admin')
+        admin.set_password('admin@123')
         db.session.add(admin)
         db.session.commit()
 

@@ -7,7 +7,7 @@ class Reservation(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     parking_timestamp = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     leaving_timestamp = db.Column(db.DateTime, nullable=True)
-    parking_cost = db.Column(db.Float, nullable=True)  # computed on leave
+    parking_cost = db.Column(db.Float, nullable=True)
 
     def __repr__(self):
         return f'<Reservation user={self.user_id} spot={self.spot_id}>'

@@ -27,3 +27,4 @@ dist/
 # Sensitive information (if applicable, add your specific file names here)
 # .env
 # config.ini
+.vercel

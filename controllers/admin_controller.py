@@ -8,7 +8,6 @@ from models import db
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
-# Decorator to restrict access to admin only
 def admin_required(f):
     from functools import wraps
     @wraps(f)
@@ -26,12 +25,10 @@ def dashboard():
     lots = ParkingLot.query.all()
     users = User.query.filter_by(role='user').all()
 
-    # Stats for overall summary
     total_spots = sum(lot.max_number_of_spots for lot in lots)
     occupied = sum(len([spot for spot in lot.spots if spot.status == 'O']) for lot in lots)
     available = sum(len([spot for spot in lot.spots if spot.status == 'A']) for lot in lots)
 
-    # For the chart: lot names and occupied counts
     lot_names = [lot.prime_location_name for lot in lots]
     lot_occupied = [
         len([spot for spot in lot.spots if spot.status == 'O'])
@@ -70,7 +67,6 @@ def create_lot():
         db.session.add(lot)
         db.session.commit()
 
-        # Create associated parking spots
         for _ in range(max_spots):
             spot = ParkingSpot(lot_id=lot.id, status='A')
             db.session.add(spot)
@@ -92,10 +88,9 @@ def lot_spots(lot_id):
         elif q.lower() in ['o', 'occupied']:
             spots_query = spots_query.filter_by(status='O')
         else:
-            spots_query = spots_query.filter(ParkingSpot.id == int(q))  # Ensure correct int comparison
+            spots_query = spots_query.filter(ParkingSpot.id == int(q))
     spots = spots_query.all()
 
-    # Build spot_details:
     from models.reservation import Reservation
     from models.user import User
 
@@ -105,7 +100,6 @@ def lot_spots(lot_id):
         user = None
         if current_res:
             user = User.query.get(current_res.user_id)
-        # If using vehicle_number or similar in Reservation, you can include it here as well
         spot_details.append({
             'spot': spot,
             'reservation': current_res,
@@ -121,12 +115,10 @@ def lot_spots(lot_id):
 @admin_required
 def delete_lot(lot_id):
     lot = ParkingLot.query.get_or_404(lot_id)
-    # Delete only if all spots are available
     occupied_spots = ParkingSpot.query.filter_by(lot_id=lot_id, status='O').count()
     if occupied_spots > 0:
         flash('Cannot delete lot with occupied spots.','danger')
         return redirect(url_for('admin.dashboard'))
-    # Delete spots then lot
     ParkingSpot.query.filter_by(lot_id=lot_id).delete()
     db.session.delete(lot)
     db.session.commit()
@@ -148,5 +140,4 @@ def view_users():
     else:
         users = User.query.filter_by(role='user').all()
     return render_template('admin_users.html', users=users, query=q)
-
 
